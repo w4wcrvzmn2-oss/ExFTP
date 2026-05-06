@@ -1,0 +1,117 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="using:ExFTP.Models"
+        xmlns:vm="using:ExFTP.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="920" d:DesignHeight="640"
+        x:Class="ExFTP.Views.MainWindow"
+        x:Name="MainRoot"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="ExFTP — загрузка с FTP"
+        Width="920" Height="640"
+        MinWidth="720" MinHeight="480"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing">
+
+    <Design.DataContext>
+        <vm:MainWindowViewModel/>
+    </Design.DataContext>
+
+    <Grid Margin="16" RowDefinitions="*,Auto" RowSpacing="12">
+
+        <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Подключение FTP" FontSize="16" FontWeight="SemiBold"/>
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                    <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Хост"/>
+                    <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding FtpHost}" PlaceholderText="ftp.example.com"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="Порт"/>
+                    <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="65535" Value="{Binding FtpPort}" Width="120" HorizontalAlignment="Left"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="Шифрование"/>
+                    <ComboBox Grid.Row="2" Grid.Column="1" MinWidth="360" HorizontalAlignment="Left"
+                              ItemsSource="{Binding EncryptionOptions}"
+                              SelectedItem="{Binding SelectedEncryptionOption}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate DataType="models:FtpEncryptionOption">
+                                <TextBlock Text="{Binding Caption}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Text="Логин"/>
+                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding UserName}"/>
+
+                    <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Text="Пароль"/>
+                    <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Password}" PasswordChar="•"/>
+
+                    <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Text="TLS-сертификат"/>
+                    <CheckBox Grid.Row="5" Grid.Column="1" Content="Не проверять (только для своих серверов / теста)"
+                              IsChecked="{Binding AcceptAnyCertificate}"/>
+                </Grid>
+
+                <CheckBox Content="Пассивный режим (PASV)" IsChecked="{Binding UsePassive}"/>
+
+                <TextBlock Text="Локальная папка" FontWeight="SemiBold"/>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBox Grid.Column="0" Text="{Binding LocalFolder}" PlaceholderText="C:\Users\...\Downloads\Ftp"/>
+                    <Button Grid.Column="1" Content="Обзор…" Command="{Binding BrowseLocalFolderCommand}"/>
+                </Grid>
+
+                <TextBlock Text="Файлы (удалённый путь на FTP → локальный подпуть)" FontWeight="SemiBold"/>
+                <TextBlock Text="Пример удалённого: /отчёты/2024/file.csv. Локально можно оставить пустым — сохранится только имя файла." FontSize="11" Opacity="0.75" TextWrapping="Wrap"/>
+                <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}" BorderThickness="1" CornerRadius="4" MaxHeight="220">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Downloads}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:DownloadItemViewModel">
+                                    <Grid Margin="8,4" ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
+                                        <TextBox Grid.Column="0" Text="{Binding RemotePath}" PlaceholderText="/папка/файл.dat"/>
+                                        <TextBox Grid.Column="1" Text="{Binding LocalRelativePath}" PlaceholderText="подпапка\файл.dat"/>
+                                        <Button Grid.Column="2" Content="✕" Width="36"
+                                                Command="{Binding #MainRoot.DataContext.RemoveDownloadRowCommand}"
+                                                CommandParameter="{Binding}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+                <Button Content="Добавить строку" HorizontalAlignment="Left" Command="{Binding AddDownloadRowCommand}"/>
+
+                <StackPanel Orientation="Vertical" Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock VerticalAlignment="Center" Text="Интервал, мин"/>
+                            <NumericUpDown Minimum="1" Maximum="10080" Value="{Binding IntervalMinutes}" Width="100"/>
+                        </StackPanel>
+                        <CheckBox VerticalAlignment="Center" Content="Запускать с Windows (окно)" IsChecked="{Binding RunAtWindowsStartup}"
+                                  IsVisible="{Binding ShowWindowsAutostart}"/>
+                    </StackPanel>
+                    <CheckBox Content="Загрузка по расписанию, даже если окно закрыто (планировщик Windows, --sync)"
+                              IsChecked="{Binding BackgroundScheduledSync}"
+                              IsVisible="{Binding ShowWindowsScheduler}"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button Content="Сохранить настройки" Command="{Binding SaveConfigCommand}" MinWidth="160"/>
+                    <Button Content="Скачать сейчас" Command="{Binding DownloadNowCommand}" MinWidth="140" IsEnabled="{Binding !IsBusy}"/>
+                    <TextBlock VerticalAlignment="Center" Text="{Binding StatusText}" Opacity="0.85"/>
+                </StackPanel>
+
+                <TextBlock Text="Лог" FontWeight="SemiBold"/>
+                <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}" BorderThickness="1" CornerRadius="4" Height="200">
+                    <TextBox Text="{Binding LogText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                             FontFamily="Consolas, Courier New, monospace" FontSize="12"
+                             VerticalContentAlignment="Top" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <TextBlock Grid.Row="1" TextWrapping="Wrap" Opacity="0.7" FontSize="11"
+                   Text="Конфиг и лог: %LocalAppData%\ExFTP\  •  «Запускать с Windows» — снова открыть это окно после перезагрузки. «Планировщик» — каждые N минут запускается ExFTP.exe --sync без окна (после сохранения настроек). FTPS: при implicit обычно порт 990."/>
+    </Grid>
+</Window>
